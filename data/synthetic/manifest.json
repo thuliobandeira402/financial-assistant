@@ -1,0 +1,210 @@
+{
+  "seed": 42,
+  "num_users": 10,
+  "total_transactions": 10000,
+  "splits": {
+    "dev": [
+      "user1@example.com",
+      "user2@example.com",
+      "user3@example.com",
+      "user4@example.com",
+      "user5@example.com",
+      "user6@example.com"
+    ],
+    "val": [
+      "user7@example.com",
+      "user8@example.com"
+    ],
+    "test": [
+      "user9@example.com",
+      "user10@example.com"
+    ]
+  },
+  "files": {
+    "canonical/users.csv": {
+      "count": 10,
+      "sha256": "0ca8740d782274122a7b92e416c0fb92ebf87e451ad78072738933e8d51e78bc"
+    },
+    "canonical/accounts.csv": {
+      "count": 20,
+      "sha256": "81a70d8e648e0a830f5af0b0837b471e0e7d39200c44cf5a3b044eaf98512f4c"
+    },
+    "canonical/categories.csv": {
+      "count": 60,
+      "sha256": "7ae27551ccf74adb95e25be76f3bb4142be5930b8dd26004912b1d2f7f9404a4"
+    },
+    "canonical/transactions.csv": {
+      "count": 10000,
+      "sha256": "a836a85f413ee3edae2ea5a7eceb6bc54394d8b409141bd62b8e2195c6f213b8"
+    },
+    "data/raw/dev/user1.csv": {
+      "count": 1000,
+      "sha256": "b74d0a9fae58a7640d89bf34ce382aa57c44b3fb67f3e4dc0cd10330e019beda"
+    },
+    "data/raw/dev/user1.txt": {
+      "count": 1000,
+      "sha256": "a7481ae1bc484e41e8515408efe5dc3a4f8085a337c4fb1381a6c025c01e6853"
+    },
+    "data/raw/dev/user1.xlsx": {
+      "count": 1000,
+      "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+    },
+    "data/raw/dev/user1.pdf": {
+      "count": 1000,
+      "sha256": "7dbdfb45450f87f3523e0094fea14e22e828700205809f7c2054cdcf0ec0ad9c"
+    },
+    "data/raw/dev/user2.csv": {
+      "count": 1000,
+      "sha256": "a6dc85871759842b8e4dc8c11e3626ef4547c5bceca9ba96216da65f77f683fb"
+    },
+    "data/raw/dev/user2.txt": {
+      "count": 1000,
+      "sha256": "fc2dba433d55df5787dac5caff839fe367c4c4e83b2da78fafc91a85fbc311ea"
+    },
+    "data/raw/dev/user2.xlsx": {
+      "count": 1000,
+      "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+    },
+    "data/raw/dev/user2.pdf": {
+      "count": 1000,
+      "sha256": "bfffc3635fe2f155fa9c00c43428189f4422948c9e797c75416efd8e4160c68c"
+    },
+    "data/raw/dev/user3.csv": {
+      "count": 1000,
+      "sha256": "dcdb4bd99706bd2b9eff0b722d3b7e7edf25b28313cbcf4bcd9cd3122b1b708a"
+    },
+    "data/raw/dev/user3.txt": {
+      "count": 1000,
+      "sha256": "76f0b5367ca57ab5182ff35f2656d51597b93027c828d6473042ad92c2a8f11b"
+    },
+    "data/raw/dev/user3.xlsx": {
+      "count": 1000,
+      "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+    },
+    "data/raw/dev/user3.pdf": {
+      "count": 1000,
+      "sha256": "523d2d99ccfcf0e851c12a9860c5276535ef56b5b955e7694ee7784ba75a0e8c"
+    },
+    "data/raw/dev/user4.csv": {
+      "count": 1000,
+      "sha256": "239a0493bae28d82ca237d12d73acd3b6d697dffd0e5c8ccaa444f332553e4dc"
+    },
+    "data/raw/dev/user4.txt": {
+      "count": 1000,
+      "sha256": "ffa860177b0b44cb6f3b8dfa6d65e44ad09c7074736868f34c29b2be1a62b0a0"
+    },
+    "data/raw/dev/user4.xlsx": {
+      "count": 1000,
+      "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+    },
+    "data/raw/dev/user4.pdf": {
+      "count": 1000,
+      "sha256": "1050a395b7cb3c446668d98d1ac9f53dbd94e6243e4000158f9cf44717b5aab9"
+    },
+    "data/raw/dev/user5.csv": {
+      "count": 1000,
+      "sha256": "59a239d4e7350db929380d56577e96e0082ccbf57da7d2eac7dd48a7d488a47d"
+    },
+    "data/raw/dev/user5.txt": {
+      "count": 1000,
+      "sha256": "e0adc2894d5f21c46fe83bc9b0d1642fd209d0d9c20cd14a63b82f5085fc7cc2"
+    },
+    "data/raw/dev/user5.xlsx": {
+      "count": 1000,
+      "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+    },
+    "data/raw/dev/user5.pdf": {
+      "count": 1000,
+      "sha256": "d722c09cc9ef6a2dab4d5383c76e3fd4c5501a3ee2669162bf8c001f7a26b575"
+    },
+    "data/raw/dev/user6.csv": {
+      "count": 1000,
+      "sha256": "0f9407dd8c34012ab6cc6a2de106d3e1e72d3c0bb7b4d4612658607faabf32db"
+    },
+    "data/raw/dev/user6.txt": {
+      "count": 1000,
+      "sha256": "6c3700b078547f675dd24622c6a5981b41f693cc67c119602b5d1eacc4c108fc"
+    },
+    "data/raw/dev/user6.xlsx": {
+      "count": 1000,
+      "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+    },
+    "data/raw/dev/user6.pdf": {
+      "count": 1000,
+      "sha256": "2c88dbe5d5443f81d6ff26a1e5bd0506544e3ad611d9e1687911c325c8022f2f"
+    },
+    "data/raw/val/user7.csv": {
+      "count": 1000,
+      "sha256": "9264e36aa9f9f66d40b48d7e03ed060ec8cda929d88a350089ee949b49db2145"
+    },
+    "data/raw/val/user7.txt": {
+      "count": 1000,
+      "sha256": "cb6a3066140b2b89841006ec1416d0de711c51aba83a6fc20574e424a9bb8747"
+    },
+    "data/raw/val/user7.xlsx": {
+      "count": 1000,
+      "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+    },
+    "data/raw/val/user7.pdf": {
+      "count": 1000,
+      "sha256": "19cd7b25b602f2e1d57854e7b77483abda7687ff812525947954afd107f5f7b7"
+    },
+    "data/raw/val/user8.csv": {
+      "count": 1000,
+      "sha256": "2fb0272f9b7b282f82dd1422136cbd7e22cf196d676e45a4aa935d00d03b062b"
+    },
+    "data/raw/val/user8.txt": {
+      "count": 1000,
+      "sha256": "632cb617e2e8c4f4046bc861c5f2755b045e77b8e09b079cbfe6fbcb441ebabe"
+    },
+    "data/raw/val/user8.xlsx": {
+      "count": 1000,
+      "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+    },
+    "data/raw/val/user8.pdf": {
+      "count": 1000,
+      "sha256": "95efb733e68e79920360d38951d88ae8e0f71337120651a89fbb01726b016fc4"
+    },
+    "data/raw/test/user9.csv": {
+      "count": 1000,
+      "sha256": "dbea718763542529d14607f0920ec49aec67d8b5e2946cafb2d72163b848786b"
+    },
+    "data/raw/test/user9.txt": {
+      "count": 1000,
+      "sha256": "10197bbf69b4ca4a9fc18cb65382b52741c14cde978b0cf8a0807b4a172d8da0"
+    },
+    "data/raw/test/user9.xlsx": {
+      "count": 1000,
+      "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+    },
+    "data/raw/test/user9.pdf": {
+      "count": 1000,
+      "sha256": "4dc919b15ededcc7ca503562cc84f1b4ea94586eea4092346ceaebf2698ca361"
+    },
+    "data/raw/test/user10.csv": {
+      "count": 1000,
+      "sha256": "0ceb7aa2e8917422f48aa95191d1fcac0803846b9fe6cf3409af4709fa6fbbe8"
+    },
+    "data/raw/test/user10.txt": {
+      "count": 1000,
+      "sha256": "6b61120d02e320d95d01b381c500e960b794e04e33542b19f8261cccc03be5c2"
+    },
+    "data/raw/test/user10.xlsx": {
+      "count": 1000,
+      "sha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85"
+    },
+    "data/raw/test/user10.pdf": {
+      "count": 1000,
+      "sha256": "23cd330ac5b9746e41b8756d0e7fec80c916f9b8ff4e38d9dec2cef5dc71ad71"
+    },
+    "fixtures/duplicate_rows.csv": {
+      "sha256": "0e090798e75ef6240a8f555f0ef599bc0ba8bb40d06c38c6ae1ccea3c68943bb"
+    },
+    "fixtures/invalid_amount.csv": {
+      "sha256": "e77da8a0d1d41f0b2dfeb1b4f366e0e538c3ecbe793c87594558f68f7fb4c86a"
+    },
+    "fixtures/missing_column.csv": {
+      "sha256": "7c158b23db5eb848542cc370b859690123fe2b6e7f0649e45952849df084def6"
+    }
+  }
+}

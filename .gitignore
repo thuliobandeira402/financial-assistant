@@ -12,5 +12,11 @@ wheels/
 # Virtual environments
 .venv
 
-# Environment variables
+# Environment variablesgi
 .env
+
+# Generated datasets (reproducible via scripts/generate_dataset.py)
+data/*
+!data/synthetic/
+data/synthetic/*
+!data/synthetic/manifest.json

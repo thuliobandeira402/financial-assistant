@@ -29,7 +29,7 @@ This document records, in **ADR (Architecture Decision Records)** format, the ke
 - **Decision:** Organize the `src/financial_assistant/` package by separating responsibilities into layers with dependencies pointing inward:
   - `domain/`: pure business rules, entities, value objects, and domain exceptions. No I/O, no database, and no external dependencies.
   - `application/ports/`: contracts (interfaces) defining what the application needs from the outside world (e.g., `repositories.py`).
-  - `infrastructure/` *(next stage)*: concrete implementations (adapters) of the contracts.
+  - `adpters/` *(next stage)*: concrete implementations (adapters) of the contracts.
 - **Why:** Allows testing the entire business logic in memory in milliseconds, ensures the database remains merely a replaceable detail, and isolates external complexity.
 - **Discarded Alternatives:** Traditional layered architecture tightly coupled to an ORM/framework, or a monolithic script (`app.py`), which mix domain validation with persistence.
 - **Security and Trade-offs:**
@@ -131,7 +131,7 @@ This document records, in **ADR (Architecture Decision Records)** format, the ke
 - **Status:** Implemented
 - **Context:** When creating `repositories.py`, a question arose about whether to create new specific exceptions for repository errors or missing records.
 - **Decision:** Do not create repository exceptions at this time. `get_by_id` methods return `Entity | None` (e.g., `Account | None`) when the record does not exist. Business rule exceptions (such as `InvalidDateRangeError`) remain isolated in `domain/exceptions.py`.
-- **Why:** Not finding a record is not always a technical persistence error—the **Application / Use Case** layer decides what it means (e.g., raising an application exception, returning HTTP 404, or creating a default resource). Infrastructure errors (dropped connections, constraint violations) belong to `infrastructure/` and should only be abstracted in `application/exceptions.py` when genuinely needed.
+- **Why:** Not finding a record is not always a technical persistence error—the **Application / Use Case** layer decides what it means (e.g., raising an application exception, returning HTTP 404, or creating a default resource). Infrastructure errors (dropped connections, constraint violations) belong to `adapters/` and should only be abstracted in `application/exceptions.py` when genuinely needed.
 - **Discarded Alternatives:** Raising `AccountNotFoundError` directly in the repository `Protocol` or mixing database errors into `domain/exceptions.py`.
 - **Security and Trade-offs:**
   - *Quality:* keeps the domain clean and repository contracts simple.
