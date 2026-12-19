@@ -20,7 +20,12 @@ This document records, in **ADR (Architecture Decision Records)** format, the ke
 | **ADR-008** | Optional Filters with Union Types (`\| None = None`) | Ports | Implemented |
 | **ADR-009** | Absence of Data (`None`) and Exception Separation | Ports / Domain | Implemented |
 | **ADR-010** | Batch Operation (`save_many`) for Transactions | Ports | Implemented |
-
+| **ADR-011** | Database Infrastructure & Migrations (PostgreSQL, Docker, SQLAlchemy, Alembic) | Adapters / Infra | Implemented |
+| **ADR-012** | Deterministic Idempotency Key (`deduplication_key` via SHA-256) | Data / Security | Implemented |
+| **ADR-013** | Language & Localization Split (English Codebase vs. `pt_BR` / `BRL` Data) | Convention / Data | Implemented |
+| **ADR-014** | Canonical Ledger & Byte-for-Byte Deterministic Dataset Generation | Data / Evaluation | Implemented |
+| **ADR-015** | User-Level Dataset Split (`dev`/`val`/`test`) and Error Fixtures | Evaluation / QA | Implemented |
+| **ADR-016** | Selective Git Tracking Policy (`manifest.json` Only) | Tooling / Security | Implemented |
 ---
 
 ## ADR-001: Hexagonal Architecture (Ports & Adapters)
@@ -148,3 +153,102 @@ This document records, in **ADR (Architecture Decision Records)** format, the ke
 - **Security and Trade-offs:**
   - *Consistency:* facilitates future atomic insertion ("save the entire batch or save nothing").
   - *Trade-off:* adds an extra method to implement in every `TransactionRepository` adapter (including in-memory adapters used in tests).
+
+---
+
+## ADR-011: Database Infrastructure & Migrations (PostgreSQL, Docker, SQLAlchemy, Alembic)
+- **Status:** Implemented
+- **Context:** The application needs a reliable, production-grade relational database for financial records, with schema changes tracked over time and a reproducible local environment that does not pollute the host OS.
+- **Decision:** Run PostgreSQL locally via Docker Compose (`compose.yaml`), manage database credentials through environment variables (`.env` ignored, `.env.example` versioned), implement ORM models and session management inside `src/financial_assistant/adapters/database/` (`models.py`, `session.py`), and version schema evolution with Alembic (`migrations/`).
+- **Why:**
+  - PostgreSQL offers strict typing (`UUID`, `NUMERIC`, timestamps), robust concurrency control, and native upsert/conflict clauses (`ON CONFLICT`) needed for idempotent ingestion in Week 2.
+  - Docker Compose ensures any developer gets the exact same database engine and configuration with a single command.
+  - Alembic provides auditable, reversible migrations instead of ad-hoc manual DDL scripts or `Base.metadata.create_all()`.
+- **Discarded Alternatives:**
+  - SQLite as the primary database (lacks native concurrent write handling and PostgreSQL-specific features like `ON CONFLICT` parity and strict types).
+  - Running PostgreSQL installed directly on Windows (harder to reproduce across environments).
+  - Creating tables automatically at startup without migrations (risky for schema evolution).
+- **Security and Trade-offs:**
+  - *Security:* secrets and connection strings stay out of version control (`.env` is gitignored; only `.env.example` is committed). Database coupling remains isolated inside `adapters/database/`.
+  - *Trade-off:* adds Docker startup overhead and requires creating/applying Alembic revisions whenever models change.
+
+---
+
+## ADR-012: Deterministic Idempotency Key (`deduplication_key` via SHA-256)
+- **Status:** Implemented
+- **Context:** Users may accidentally upload the same bank statement multiple times or import overlapping date ranges. Without structural deduplication, transactions would be silently duplicated, corrupting balances and reports.
+- **Decision:** Generate a deterministic SHA-256 hash (`deduplication_key`) for every transaction from its core attributes: `f"{account_id}|{tx_date.isoformat()}|{tx_type}|{amount:.2f}|{description}|{t_idx}"`.
+- **Why:** Provides a fixed-length, collision-resistant natural fingerprint that enables atomic, idempotent imports into PostgreSQL (e.g., `INSERT ... ON CONFLICT (deduplication_key) DO NOTHING`) without needing a separate `SELECT` check before every row insertion.
+- **Discarded Alternatives:**
+  - Relying solely on database-generated primary keys (`UUID`), which cannot detect duplicate business events from re-imported files.
+  - Checking duplicates only in Python memory before inserting (fails under partial retries or concurrent imports).
+- **Security and Trade-offs:**
+  - *Data Integrity:* prevents double-counting and makes import pipelines safe to retry after failures.
+  - *Trade-off:* including `t_idx` (row index) in the synthetic generator guarantees uniqueness within the generated ledger, but the Week 2 ingestion parser will need to carefully match how real-world statement duplicates are normalized and hashed.
+
+---
+
+## ADR-013: Language & Localization Split (English Codebase vs. `pt_BR` / `BRL` Data)
+- **Status:** Implemented
+- **Context:** Software engineering conventions favor English for code and documentation, while the project specification (`Thulio_Organizador_Financeiro_Tech_Spec_v1_2.pdf`, Sections 02 and 12) defines Brazilian Real (`BRL`) as the MVP currency.
+- **Decision:** Keep all source code, variable/function names, docstrings, comments, spreadsheet headers, commit messages, and ADRs in **English**, while keeping synthetic data generation in **`pt_BR` and `BRL`** (`Faker("pt_BR")`, account/category names in Portuguese, `R$` formatting in TXT/PDF statements).
+- **Why:** Maximizes readability and alignment with global open-source/engineering standards in the repository while staying faithful to the MVP's target domain (Brazilian personal finance) and project specification.
+- **Discarded Alternatives:**
+  - Translating synthetic data to `en_US` / `USD` (deviates from the spec's `BRL` requirement).
+  - Writing code, comments, and ADRs in Portuguese (less aligned with international Python ecosystem conventions).
+- **Security and Trade-offs:**
+  - *Trade-off:* requires attention at ingestion boundaries in Week 2 so parsers cleanly handle Portuguese characters (UTF-8), `R$` prefixes, and English internal field names.
+
+---
+
+## ADR-014: Canonical Ledger & Byte-for-Byte Deterministic Dataset Generation
+- **Status:** Implemented
+- **Context:** The project needs 10,000 realistic synthetic transactions across 4 statement formats (`CSV`, `TXT`, `XLSX`, `PDF`) to test ingestion and AI components. Random generation without strict determinism makes regression testing and hash verification impossible.
+- **Decision:** Implement `scripts/generate_dataset.py` using a fixed seed (`SEED = 42`, `random.Random(seed)`, and `Faker.seed_instance(seed)`) to build a **canonical ledger** in memory as the single source of truth, render all 4 raw formats from it, record SHA-256 checksums in `data/synthetic/manifest.json`, and enforce byte-for-byte determinism on binary formats:
+  - **PDF (`reportlab`):** pass `invariant=1` to `canvas.Canvas` to suppress dynamic timestamps.
+  - **XLSX (`openpyxl`):** set fixed `created`/`modified` workbook properties, save to an in-memory `io.BytesIO` buffer, and rewrite the `.xlsx` zip archive with sorted entries, fixed `ZipInfo.date_time = (2026, 1, 1, 0, 0, 0)`, and normalized `<dcterms:created>`/`<dcterms:modified>` tags inside `docProps/core.xml`.
+- **Why:**
+  - Rendering all 4 formats from the same canonical ledger guarantees identical *ground truth* across CSV, TXT, XLSX, and PDF parsers.
+  - Eliminating hidden metadata timestamps ensures two consecutive runs produce **100% identical SHA-256 hashes** for every single file, validated automatically by `tests/integration/test_week1_dataset.py`.
+- **Discarded Alternatives:**
+  - Calling `wb.save(path)` directly with `openpyxl` (causes SHA-256 drift on every run due to internal zip header timestamps and `core.xml` rewriting).
+  - Generating each file format independently (breaks ground-truth consistency across formats).
+- **Security and Trade-offs:**
+  - *Quality:* enables cryptographic verification of dataset integrity and reproducible CI/local testing.
+  - *Trade-off:* adds ~20 lines of zip/XML normalization logic inside `write_xlsx_statement`, and ties PDF output to the first 40 transactions per user to keep files compact.
+
+---
+
+## ADR-015: User-Level Dataset Split (`dev`/`val`/`test`) and Error Fixtures
+- **Status:** Implemented
+- **Context:** In AI and data pipeline projects, evaluating prompts, classification rules, or parsers on the same users used during development leads to overfitting and overly optimistic metrics. Additionally, ingestion code must be tested against malformed inputs.
+- **Decision:** Deterministically split the 10 synthetic users into **6 `dev` / 2 `val` / 2 `test`** under `data/raw/{dev,val,test}/`, and generate 3 intentionally malformed CSV fixtures under `data/synthetic/fixtures/`:
+  - `duplicate_rows.csv` (re-import / duplicate handling)
+  - `invalid_amount.csv` (non-numeric `"abc"` amount)
+  - `missing_column.csv` (missing required `amount` column)
+- **Why:** Splitting by user (rather than randomly splitting individual transactions) prevents **data leakage**, ensuring spending patterns and descriptions from `test` users remain unseen during development. Negative fixtures allow explicit validation of error handling in Week 2.
+- **Discarded Alternatives:**
+  - Randomly splitting transactions across all users into `dev`/`val`/`test` (leaks user-specific habits across splits).
+  - Testing only happy-path generated files.
+- **Security and Trade-offs:**
+  - *Quality/Reliability:* enforces disciplined evaluation and prepares defensive parsing tests.
+  - *Trade-off:* with only 10 synthetic users, `val` and `test` have 2 users each (2,000 transactions each), which is sufficient for the MVP but smaller than production-scale benchmarks.
+
+---
+
+## ADR-016: Selective Git Tracking Policy (`manifest.json` Only)
+- **Status:** Implemented
+- **Context:** Running `scripts/generate_dataset.py` produces 40 raw documents (including binary `.xlsx` and `.pdf` files), 4 canonical CSVs, and 3 error fixtures under `data/`. Committing all generated outputs would bloat the Git repository.
+- **Decision:** Configure `.gitignore` to ignore everything under `data/` except `data/synthetic/manifest.json`:
+  ```gitignore
+  data/*
+  !data/synthetic/
+  data/synthetic/*
+  !data/synthetic/manifest.json
+- **Why:** Because the generator is byte-for-byte deterministic (ADR-014), anyone can recreate the exact dataset locally. Tracking only `manifest.json` keeps the repository lightweight while still version-controlling the expected row counts, splits, and SHA-256 checksums.
+- **Discarded Alternatives:**
+  - Committing the entire `data/` directory (bloats Git history with reproducible binary artifacts).
+  - Ignoring `data/` completely including `manifest.json` (loses the versioned ground-truth checksums).
+- **Security and Trade-offs:**
+  - *Security/Hygiene:* also keeps the repository clean of accidental local `.env` or raw data leaks.
+  - *Trade-off:* running `tests/integration/test_week1_dataset.py` on a fresh clone requires running `uv run python scripts/generate_dataset.py` first.
