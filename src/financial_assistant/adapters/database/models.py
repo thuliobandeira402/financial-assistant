@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
 
@@ -16,9 +16,7 @@ class User(Base):
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column()
     email: Mapped[str] = mapped_column(unique=True)
-    created_at: Mapped[datetime] = mapped_column(
-        default=lambda: datetime.now(UTC)
-    )
+    created_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC))
 
 
 class Account(Base):
@@ -40,9 +38,7 @@ class Document(Base):
     file_path: Mapped[str] = mapped_column()
     file_hash: Mapped[str] = mapped_column()
     status: Mapped[str] = mapped_column()
-    created_at: Mapped[datetime] = mapped_column(
-        default=lambda: datetime.now(UTC)
-    )
+    created_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC))
 
 
 class Category(Base):
@@ -57,9 +53,7 @@ class ChatSession(Base):
     __tablename__ = "chat_sessions"
     id: Mapped[UUID] = mapped_column(primary_key=True, default=uuid4)
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
-    created_at: Mapped[datetime] = mapped_column(
-        default=lambda: datetime.now(UTC)
-    )
+    created_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC))
 
 
 class Transaction(Base):
@@ -76,9 +70,7 @@ class Transaction(Base):
     amount: Mapped[Decimal] = mapped_column(Numeric(18, 2))
     type: Mapped[TransactionType] = mapped_column()
     deduplication_key: Mapped[str] = mapped_column(unique=True)
-    created_at: Mapped[datetime] = mapped_column(
-        default=lambda: datetime.now(UTC)
-    )
+    created_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC))
     transaction_date: Mapped[date] = mapped_column()
 
 
@@ -88,6 +80,4 @@ class ChatMessage(Base):
     session_id: Mapped[UUID] = mapped_column(ForeignKey("chat_sessions.id"))
     role: Mapped[str] = mapped_column()
     content: Mapped[str] = mapped_column()
-    created_at: Mapped[datetime] = mapped_column(
-        default=lambda: datetime.now(UTC)
-    )
+    created_at: Mapped[datetime] = mapped_column(default=lambda: datetime.now(UTC))

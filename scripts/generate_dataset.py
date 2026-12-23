@@ -1,11 +1,12 @@
 import csv
 import hashlib
+import io
 import json
 import random
+import re
+import zipfile
 from datetime import date, datetime, timedelta
 from decimal import Decimal
-import io
-import re
 from pathlib import Path
 from uuid import UUID
 
@@ -13,7 +14,6 @@ from faker import Faker
 from openpyxl import Workbook
 from reportlab.lib.pagesizes import A4
 from reportlab.pdfgen import canvas
-import zipfile
 
 SEED = 42
 OUTPUT_DIR = Path("data/synthetic")
@@ -93,13 +93,15 @@ def write_xlsx_statement(path: Path, rows: list[dict[str, str]]) -> None:
     ws.append(headers)
 
     for r in rows:
-        ws.append([
-            r["transaction_date"],
-            r["type"],
-            r["amount"],
-            r["description"],
-            r["account_id"],
-        ])
+        ws.append(
+            [
+                r["transaction_date"],
+                r["type"],
+                r["amount"],
+                r["description"],
+                r["account_id"],
+            ]
+        )
 
     buf = io.BytesIO()
     wb.save(buf)
@@ -108,7 +110,10 @@ def write_xlsx_statement(path: Path, rows: list[dict[str, str]]) -> None:
     fixed_zip_dt = (2026, 1, 1, 0, 0, 0)
     fixed_iso = "2026-01-01T00:00:00Z"
 
-    with zipfile.ZipFile(buf, "r") as src, zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as dst:
+    with (
+        zipfile.ZipFile(buf, "r") as src,
+        zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as dst,
+    ):
         for info in sorted(src.infolist(), key=lambda i: i.filename):
             data = src.read(info.filename)
             # openpyxl overwrites created/modified timestamps inside core.xml on save()
@@ -120,6 +125,9 @@ def write_xlsx_statement(path: Path, rows: list[dict[str, str]]) -> None:
                     xml,
                 )
                 data = xml.encode("utf-8")
+            new_info = zipfile.ZipInfo(filename=info.filename, date_time=fixed_zip_dt)
+            new_info.compress_type = info.compress_type
+            dst.writestr(new_info, data)
 
 
 def write_pdf_statement(path: Path, user_name: str, rows: list[dict[str, str]]) -> None:
@@ -134,7 +142,7 @@ def write_pdf_statement(path: Path, user_name: str, rows: list[dict[str, str]]) 
     y -= 25
 
     c.setFont("Courier", 8)
-    for r in rows[:40]:
+    for r in rows:
         if y < 40:
             c.showPage()
             c.setFont("Courier", 8)
@@ -165,8 +173,7 @@ def generate_error_fixtures(sample_rows: list[dict[str, str]]) -> list[Path]:
 
     # 3. Missing required column ('amount')
     missing_col_rows = [
-        {k: v for k, v in r.items() if k != "amount"}
-        for r in sample_rows[:3]
+        {k: v for k, v in r.items() if k != "amount"} for r in sample_rows[:3]
     ]
     missing_col_path = FIXTURES_DIR / "missing_column.csv"
     write_csv(missing_col_path, missing_col_rows)
@@ -197,11 +204,13 @@ def generate_canonical_ledger(seed: int = SEED) -> dict[str, list[dict[str, str]
 
     for u_idx in range(NUM_USERS):
         user_id = deterministic_uuid(rng)
-        users.append({
-            "id": user_id,
-            "name": fake.name(),
-            "email": f"user{u_idx + 1}@example.com",
-        })
+        users.append(
+            {
+                "id": user_id,
+                "name": fake.name(),
+                "email": f"user{u_idx + 1}@example.com",
+            }
+        )
 
         user_accounts = []
         for acc_name, acc_type, init_bal in [
@@ -223,12 +232,14 @@ def generate_canonical_ledger(seed: int = SEED) -> dict[str, list[dict[str, str]
         user_cats = {"INCOME": [], "EXPENSE": []}
         for cat_name, cat_type in default_categories:
             cat_id = deterministic_uuid(rng)
-            categories.append({
-                "id": cat_id,
-                "user_id": user_id,
-                "name": cat_name,
-                "type": cat_type,
-            })
+            categories.append(
+                {
+                    "id": cat_id,
+                    "user_id": user_id,
+                    "name": cat_name,
+                    "type": cat_type,
+                }
+            )
             user_cats[cat_type].append(cat_id)
 
         for t_idx in range(TX_PER_USERS):
@@ -247,17 +258,19 @@ def generate_canonical_ledger(seed: int = SEED) -> dict[str, list[dict[str, str]
             dedup_raw = f"{account_id}|{tx_date.isoformat()}|{tx_type}|{amount:.2f}|{description}|{t_idx}"
             dedup_key = hashlib.sha256(dedup_raw.encode("utf-8")).hexdigest()
 
-            transactions.append({
-                "id": deterministic_uuid(rng),
-                "account_id": account_id,
-                "document_id": "",
-                "category_id": category_id,
-                "description": description,
-                "amount": f"{amount:.2f}",
-                "type": tx_type,
-                "transaction_date": tx_date.isoformat(),
-                "deduplication_key": dedup_key,
-            })
+            transactions.append(
+                {
+                    "id": deterministic_uuid(rng),
+                    "account_id": account_id,
+                    "document_id": "",
+                    "category_id": category_id,
+                    "description": description,
+                    "amount": f"{amount:.2f}",
+                    "type": tx_type,
+                    "transaction_date": tx_date.isoformat(),
+                    "deduplication_key": dedup_key,
+                }
+            )
 
     return {
         "users": users,
@@ -335,7 +348,9 @@ def main() -> None:
     manifest_path = OUTPUT_DIR / "manifest.json"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
-    print(f"Dataset generated in {OUTPUT_DIR} and {DOCUMENTS_DIR} | Manifest: {manifest_path}")
+    print(
+        f"Dataset generated in {OUTPUT_DIR} and {DOCUMENTS_DIR} | Manifest: {manifest_path}"
+    )
 
 
 if __name__ == "__main__":
