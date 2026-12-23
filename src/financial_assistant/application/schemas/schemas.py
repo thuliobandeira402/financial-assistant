@@ -30,6 +30,8 @@ AllowedCategory = Literal[
     "Transporte",
     "Moradia",
     "Lazer",
+    "Outros",
+    "Pendente",
 ]
 
 
