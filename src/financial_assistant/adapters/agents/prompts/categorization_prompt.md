@@ -24,5 +24,6 @@ Your sole responsibility is to classify financial transactions extracted from ba
   - `Transporte`
   - `Moradia`
   - `Lazer`
+  - `Saúde`
 - Fallback (when ambiguous):
   - `Outros`
