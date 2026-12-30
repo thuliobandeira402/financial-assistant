@@ -2,8 +2,10 @@ from datetime import date
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
+from financial_assistant.domain.value_objects.date_range import DateRange
+from financial_assistant.domain.value_objects.money import Money
 
 class TransactionInput(BaseModel):
     tx_date: date
@@ -47,3 +49,19 @@ class TransactionClassification(BaseModel):
 
 class ClassificationBatchOutput(BaseModel):
     classifications: list[TransactionClassification]
+
+
+class AnalysisInput(BaseModel):
+    model_config = ConfigDict(arbitrary_types_allowed=True)
+
+    period: DateRange
+    total_income: Money
+    total_expense: Money
+    net_balance: Money
+    by_category: dict[str, Money] = Field(default_factory=dict)
+
+
+class AnlysisOutput(BaseModel):
+    summary: str
+    highlights: list[str]
+    suggestions: list[str]

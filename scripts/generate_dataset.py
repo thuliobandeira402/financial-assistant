@@ -255,14 +255,6 @@ DESCRIPTION_TEMPLATES: dict[str, list[str]] = {
         "PLAYSTATION NETWORK",
         "CERVEJARIA {last_name}",
     ],
-    "Outros": [
-        "PIX ENVIADO {name}",
-        "PAG*{company}",
-        "MP*{name}",
-        "COMPRA CARTAO DEB {company}",
-        "TRANSFERENCIA {name}",
-        "{company}",
-    ],
 }
 
 def generate_description(
