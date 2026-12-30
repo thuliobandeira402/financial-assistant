@@ -181,6 +181,127 @@ def generate_error_fixtures(sample_rows: list[dict[str, str]]) -> list[Path]:
 
     return created
 
+DESCRIPTION_TEMPLATES: dict[str, list[str]] = {
+    "Saúde": [
+        "DROGASIL {city}",
+        "DROGA RAIA {city}",
+        "PAGUE MENOS {city}",
+        "DROGARIA SAO PAULO {city}",
+        "UNIMED {city}",
+        "HAPVIDA {city}",
+        "AMIL ASSISTENCIA",
+        "LABORATORIO {last_name}",
+        "DIAGNOSTICOS {last_name}",
+        "CLINICA {last_name}",
+    ],
+    "Salário": [
+        "TED RECEBIDA - {company}",
+        "CRED FOLHA {company}",
+        "DEP EM CONTA - {company}",
+        "PROVENTOS {company}",
+        "PAGAMENTO FOLHA {company}",
+    ],
+    "Freelance": [
+        "TRANSF PIX {name} - SERV",
+        "ORDEM DE PAGAMENTO {company}",
+        "HONORARIOS {company}",
+        "DOC RECEBIDO {company} - PROJ",
+        "PGTO PRESTACAO SERV {company}",
+    ],
+    "Alimentação": [
+        "IFD*{last_name} {city}",
+        "PAG*{last_name} BURGER",
+        "MP*{last_name} HORTIFRUTI",
+        "ATACADAO {city}",
+        "CARREFOUR {city}",
+        "SPOLETO {city}",
+        "OUTBACK {city}",
+        "PANIFICADORA {last_name}",
+        "BISTRO {last_name}",
+    ],
+    "Transporte": [
+        "UBER *TRIP",
+        "UBER *PENDING",
+        "99*POP",
+        "AUTO POSTO {last_name}",
+        "SHELL BOX {city}",
+        "IPIRANGA {city}",
+        "ESTAPAR {city}",
+        "SEM PARAR",
+        "CCR {city}",
+        "VEM COMUM",
+    ],
+    "Moradia": [
+        "NEOENERGIA {city}",
+        "COMPESA {city}",
+        "ENEL {city}",
+        "SABESP {city}",
+        "VIVO FIBRA",
+        "CLARO NET",
+        "EDIFICIO {last_name}",
+        "IMOBILIARIA {last_name}",
+        "QUINTOANDAR",
+        "COMGAS",
+    ],
+    "Lazer": [
+        "NETFLIX.COM",
+        "SPOTIFY",
+        "AMAZON PRIME",
+        "DL*GOOGLE YOUTUBE",
+        "CINEMARK",
+        "UCI KINOPLEX",
+        "SYMPLA *{word}",
+        "STEAMGAMES.COM",
+        "PLAYSTATION NETWORK",
+        "CERVEJARIA {last_name}",
+    ],
+    "Outros": [
+        "PIX ENVIADO {name}",
+        "PAG*{company}",
+        "MP*{name}",
+        "COMPRA CARTAO DEB {company}",
+        "TRANSFERENCIA {name}",
+        "{company}",
+    ],
+}
+
+def generate_description(
+    cat_name: str,
+    tx_type: str,
+    rng: random.Random,
+    fake: Faker,
+) -> str:
+    """Generate a realistic description matching the given category."""
+    if cat_name == "Outros":
+        if tx_type == "INCOME":
+            templates = [
+                "PIX RECEBIDO {name}",
+                "ESTORNO {company}",
+                "REEMBOLSO {company}",
+                "TRANSF MESMA TITULARIDADE",
+            ]
+        else:
+            templates = [
+                "PIX ENVIADO {name}",
+                "PAG*{company}",
+                "MP*{name}",
+                "COMPRA CARTAO DEB {company}",
+                "{company}",
+            ]
+    else:
+        templates = DESCRIPTION_TEMPLATES.get(cat_name)
+        if not templates:
+            return fake.company()
+
+    template = rng.choice(templates)
+    return template.format(
+        company=fake.company().upper(),
+        name=fake.name().upper(),
+        last_name=fake.last_name().upper(),
+        city=fake.city().upper(),
+        street=fake.street_name().upper(),
+        word=fake.word().upper(),
+    )
 
 def generate_canonical_ledger(seed: int = SEED) -> dict[str, list[dict[str, str]]]:
     """Generate deterministic users, accounts, categories, and transactions in pt_BR/BRL."""
@@ -196,10 +317,13 @@ def generate_canonical_ledger(seed: int = SEED) -> dict[str, list[dict[str, str]
     default_categories = [
         ("Salário", "INCOME"),
         ("Freelance", "INCOME"),
+        ("Outros", "INCOME"),
         ("Alimentação", "EXPENSE"),
         ("Transporte", "EXPENSE"),
         ("Moradia", "EXPENSE"),
         ("Lazer", "EXPENSE"),
+        ("Saúde", "EXPENSE"),
+        ("Outros", "EXPENSE")
     ]
 
     for u_idx in range(NUM_USERS):
@@ -229,7 +353,7 @@ def generate_canonical_ledger(seed: int = SEED) -> dict[str, list[dict[str, str]
             accounts.append(row)
             user_accounts.append(acc_id)
 
-        user_cats = {"INCOME": [], "EXPENSE": []}
+        user_cats: dict[str, list[tuple[str, str]]] = {"INCOME": [], "EXPENSE": []}
         for cat_name, cat_type in default_categories:
             cat_id = deterministic_uuid(rng)
             categories.append(
@@ -240,7 +364,7 @@ def generate_canonical_ledger(seed: int = SEED) -> dict[str, list[dict[str, str]
                     "type": cat_type,
                 }
             )
-            user_cats[cat_type].append(cat_id)
+            user_cats[cat_type].append((cat_id, cat_name))
 
         for t_idx in range(TX_PER_USERS):
             tx_type = "INCOME" if rng.random() < 0.15 else "EXPENSE"
@@ -252,8 +376,8 @@ def generate_canonical_ledger(seed: int = SEED) -> dict[str, list[dict[str, str]
             amount = Decimal(amount_cents) / Decimal(100)
             tx_date = START_DATE + timedelta(days=rng.randint(0, 364))
             account_id = rng.choice(user_accounts)
-            category_id = rng.choice(user_cats[tx_type])
-            description = fake.company() if tx_type == "EXPENSE" else "Pagamento"
+            category_id, category_name = rng.choice(user_cats[tx_type])
+            description = generate_description(category_name, tx_type, rng, fake)
 
             dedup_raw = f"{account_id}|{tx_date.isoformat()}|{tx_type}|{amount:.2f}|{description}|{t_idx}"
             dedup_key = hashlib.sha256(dedup_raw.encode("utf-8")).hexdigest()

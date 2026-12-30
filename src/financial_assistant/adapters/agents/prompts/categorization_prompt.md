@@ -17,13 +17,19 @@ Your sole responsibility is to classify financial transactions extracted from ba
 
 ### Allowed Categories (keep exact spelling and accents)
 - `INCOME`:
-  - `Salário`
-  - `Freelance`
+  - `Salário`: Recurring employment compensation, payroll credits, salary deposits, or regular employer transfers.
+  - `Freelance`: Ad-hoc income, independent contractor payments, project/service fees, honoraria, or non-recurring transfers/PIX from clients or individuals.
 - `EXPENSE`:
-  - `Alimentação`
-  - `Transporte`
-  - `Moradia`
-  - `Lazer`
-  - `Saúde`
+  - `Alimentação`: Supermarkets, grocery stores, bakeries, restaurants, fast food, cafés, and food delivery services.
+  - `Transporte`: Ride-hailing apps, fuel/gas stations, parking, tolls, public transit, and vehicle-related mobility costs.
+  - `Moradia`: Rent, condominium fees, real estate agencies, utilities (electricity, water, gas), home internet, and housing-related taxes.
+  - `Lazer`: Streaming subscriptions, digital games/platforms, cinemas, concerts, events, tickets, bars, breweries, and entertainment venues.
+  - `Saúde`: Pharmacies, drugstores, health insurance plans, clinics, hospitals, laboratories, and medical/diagnostic exams.
 - Fallback (when ambiguous):
-  - `Outros`
+  - `Outros`: Use strictly when the description provides no clear semantic clue to assign any of the categories above.
+
+### Classification Guidelines
+1. Match the category strictly to the transaction `type` (`INCOME` vs `EXPENSE`).
+2. Do not default all generic `INCOME` transfers to `Salário`. Carefully distinguish signals of regular payroll/employer compensation (`Salário`) from service-based, individual, or ad-hoc payments (`Freelance`).
+3. For borderline expenses between `Alimentação` and `Lazer`, classify food delivery, groceries, bakeries, and standard dining as `Alimentação`, and bars, breweries, pubs, entertainment venues, and event tickets as `Lazer`.
+4. Use `Outros` only when there is genuinely no semantic clue—do not abstain simply because a description uses bank abbreviations or merchant codes.
